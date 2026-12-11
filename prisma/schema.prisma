@@ -1,0 +1,190 @@
+// SproutScout — Prisma Database Schema
+// Target database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SunExposure {
+  FULL_SUN
+  PART_SUN
+  PART_SHADE
+  FULL_SHADE
+}
+
+enum BedShape {
+  RECTANGLE
+  L_SHAPE
+  CUSTOM
+}
+
+enum PlantCategory {
+  WARM_SEASON
+  COOL_SEASON
+  HERB
+  FLOWER
+  PERENNIAL
+}
+
+enum PlantLifeCycle {
+  ANNUAL
+  BIENNIAL
+  PERENNIAL
+  UNKNOWN
+}
+
+enum WaterNeeds {
+  LOW
+  MODERATE
+  HIGH
+}
+
+enum PlantingStatus {
+  PLANNED
+  STARTED_INDOORS
+  TRANSPLANTED
+  DIRECT_SOWN
+  HARVESTING
+  COMPLETED
+}
+
+enum TaskCategory {
+  SEED_START
+  HARDEN_OFF
+  PLANT
+  WATER
+  FERTILIZE
+  PRUNE
+  HARVEST
+  BED_PREP
+}
+
+model Garden {
+  id             String      @id @default(cuid())
+  userId         String      @map("user_id")
+  name           String
+  zipCode        String?     @map("zip_code")
+  hardinessZone  String      @map("hardiness_zone") // e.g. "7a"
+  lastFrostDate  DateTime    @map("last_frost_date") @db.Date
+  firstFrostDate DateTime    @map("first_frost_date") @db.Date
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  beds  GardenBed[]
+  tasks Task[]
+
+  @@index([userId])
+  @@map("gardens")
+}
+
+model GardenBed {
+  id           String      @id @default(cuid())
+  gardenId     String      @map("garden_id")
+  name         String
+  shapeType    BedShape    @default(RECTANGLE) @map("shape_type")
+  widthCm      Int         @map("width_cm")
+  heightCm     Int         @map("height_cm")
+  sunExposure  SunExposure @default(FULL_SUN) @map("sun_exposure")
+  soilType     String?     @map("soil_type")
+  geometryJson Json?       @map("geometry_json") // Custom polygon points or raised-bed metadata
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  garden    Garden     @relation(fields: [gardenId], references: [id], onDelete: Cascade)
+  plantings Planting[]
+
+  @@index([gardenId])
+  @@map("garden_beds")
+}
+
+model Plant {
+  id                        String        @id @default(cuid())
+  slug                      String        @unique
+  commonName                String        @map("common_name")
+  botanicalName             String?       @map("botanical_name")
+  emoji                     String        @default("🌱")
+  category                  PlantCategory
+  lifeCycle                 PlantLifeCycle @default(UNKNOWN) @map("life_cycle")
+  spacingCm                 Int?          @map("spacing_cm")
+  rowSpacingCm              Int?          @map("row_spacing_cm")
+  sunRequirement            SunExposure?  @map("sun_requirement")
+  waterNeeds                WaterNeeds?   @default(MODERATE) @map("water_needs")
+  daysToMaturity            Int?          @map("days_to_maturity")
+  frostTolerant             Boolean?      @default(false) @map("frost_tolerant")
+  sowIndoorWeeksBeforeFrost Int?          @map("sow_indoor_weeks_before_frost")
+  transplantWeeksFromFrost  Int?          @map("transplant_weeks_from_frost")
+  directSowWeeksFromFrost   Int?          @map("direct_sow_weeks_from_frost")
+  companions                String[]      @default([]) // Array of Plant slugs
+  antagonists               String[]      @default([]) // Array of Plant slugs
+  colorHex                  String        @default("#22c55e") @map("color_hex")
+  notes                     String?
+  catalogDescription        String?       @map("catalog_description") @db.Text
+  catalogCategory           String?       @map("catalog_category")
+  catalogSource             String?       @map("catalog_source")
+  catalogSourceUrl          String?       @map("catalog_source_url")
+  catalogLicense            String?       @map("catalog_license")
+  catalogSources            Json?         @map("catalog_sources")
+  catalogMetadata           Json?         @map("catalog_metadata")
+  zoneCalendars             Json?         @map("zone_calendars")
+  usdaZoneMin               Int?          @map("usda_zone_min")
+  usdaZoneMax               Int?          @map("usda_zone_max")
+  createdAt                 DateTime      @default(now()) @map("created_at")
+  updatedAt                 DateTime      @updatedAt @map("updated_at")
+
+  plantings Planting[]
+
+  @@index([category])
+  @@map("plants")
+}
+
+model Planting {
+  id                    String         @id @default(cuid())
+  bedId                 String         @map("bed_id")
+  plantId               String         @map("plant_id")
+  seasonYear            Int            @map("season_year")
+  xCm                   Float          @map("x_cm")
+  yCm                   Float          @map("y_cm")
+  quantity              Int            @default(1)
+  status                PlantingStatus @default(PLANNED)
+  plannedSowDate        DateTime?      @map("planned_sow_date") @db.Date
+  plannedTransplantDate DateTime?      @map("planned_transplant_date") @db.Date
+  plannedStartDate      DateTime       @map("planned_start_date") @db.Date // Bed occupancy start (for 2D time-slider)
+  plannedHarvestDate    DateTime       @map("planned_harvest_date") @db.Date // Bed occupancy end
+  notes                 String?
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+
+  bed   GardenBed @relation(fields: [bedId], references: [id], onDelete: Cascade)
+  plant Plant     @relation(fields: [plantId], references: [id], onDelete: Restrict)
+  tasks Task[]
+
+  @@index([bedId, seasonYear])
+  @@index([plannedStartDate, plannedHarvestDate])
+  @@map("plantings")
+}
+
+model Task {
+  id              String       @id @default(cuid())
+  gardenId        String       @map("garden_id")
+  plantingId      String?      @map("planting_id")
+  title           String
+  description     String?
+  category        TaskCategory
+  dueDate         DateTime     @map("due_date") @db.Date
+  completedAt     DateTime?    @map("completed_at")
+  isAutoGenerated Boolean      @default(true) @map("is_auto_generated")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  garden   Garden    @relation(fields: [gardenId], references: [id], onDelete: Cascade)
+  planting Planting? @relation(fields: [plantingId], references: [id], onDelete: Cascade)
+
+  @@index([gardenId, dueDate])
+  @@index([plantingId])
+  @@map("tasks")
+}
