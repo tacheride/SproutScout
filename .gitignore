@@ -3,3 +3,7 @@
 .next/
 node_modules/
 *.log
+*.db
+*.db-shm
+*.db-wal
+*.db-journal

@@ -3,12 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 import {
   PrismaClient,
-  PlantCategory,
-  PlantingStatus,
-  TaskCategory,
   type Plant,
 } from '@prisma/client';
 import { DEMO_USER_ID, parseDate } from '@/lib/demo';
+import { PlantCategory, PlantingStatus, TaskCategory } from '@/lib/domain-enums';
+import { jsonStringArray } from '@/lib/json';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 const prisma = globalForPrisma.prisma ?? new PrismaClient();
@@ -190,10 +189,10 @@ async function executeTool(name: string, args: Record<string, unknown>) {
           ...(q
             ? {
                 OR: [
-                  { commonName: { contains: q, mode: 'insensitive' } },
-                  { botanicalName: { contains: q, mode: 'insensitive' } },
-                  { slug: { contains: q, mode: 'insensitive' } },
-                  { catalogCategory: { contains: q, mode: 'insensitive' } },
+                  { commonName: { contains: q } },
+                  { botanicalName: { contains: q } },
+                  { slug: { contains: q } },
+                  { catalogCategory: { contains: q } },
                 ],
               }
             : {}),
@@ -288,13 +287,13 @@ async function executeTool(name: string, args: Record<string, unknown>) {
         }
         if (dist <= 66) {
           if (
-            plantRelationMatches(plant.antagonists, other.plant) ||
-            plantRelationMatches(other.plant.antagonists, plant)
+            plantRelationMatches(jsonStringArray(plant.antagonists), other.plant) ||
+            plantRelationMatches(jsonStringArray(other.plant.antagonists), plant)
           ) {
             antagonists.push(other.plant.commonName);
           } else if (
-            plantRelationMatches(plant.companions, other.plant) ||
-            plantRelationMatches(other.plant.companions, plant)
+            plantRelationMatches(jsonStringArray(plant.companions), other.plant) ||
+            plantRelationMatches(jsonStringArray(other.plant.companions), plant)
           ) {
             companions.push(other.plant.commonName);
           }
@@ -367,8 +366,8 @@ async function executeTool(name: string, args: Record<string, unknown>) {
         }
         if (
           distance <= 66 &&
-          (plantRelationMatches(plant.antagonists, other.plant) ||
-            plantRelationMatches(other.plant.antagonists, plant))
+          (plantRelationMatches(jsonStringArray(plant.antagonists), other.plant) ||
+            plantRelationMatches(jsonStringArray(other.plant.antagonists), plant))
         ) {
           return { error: `Incompatible companion planting with ${other.plant.commonName}` };
         }

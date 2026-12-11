@@ -1,5 +1,5 @@
+import { PrismaClient } from '@prisma/client';
 import {
-  PrismaClient,
   PlantCategory,
   PlantLifeCycle,
   SunExposure,
@@ -7,7 +7,7 @@ import {
   BedShape,
   PlantingStatus,
   TaskCategory,
-} from '@prisma/client';
+} from '../src/lib/domain-enums';
 import { loadPlantCatalog } from './plant-catalog';
 
 const prisma = new PrismaClient();
@@ -20,6 +20,14 @@ function addDays(base: Date, days: number): Date {
 
 async function main() {
   console.log('Seeding SproutScout database...');
+
+  const existingGarden = await prisma.garden.findFirst({
+    where: { userId: 'demo-user-1' },
+  });
+  if (existingGarden) {
+    console.log('Garden data already exists; preserving it.');
+    return;
+  }
 
   // 1. Seed Plant Repository (12 core crops)
   const plantData = [
@@ -293,8 +301,6 @@ async function main() {
   // 2. Create Demo Garden (Zone 7a, Last Frost Apr 15, First Frost Oct 20)
   const lastFrost = new Date('2026-04-15T00:00:00Z');
   const firstFrost = new Date('2026-10-20T00:00:00Z');
-
-  await prisma.garden.deleteMany({ where: { userId: 'demo-user-1' } });
 
   const garden = await prisma.garden.create({
     data: {

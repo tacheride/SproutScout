@@ -1,7 +1,8 @@
 // app/api/plantings/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient, PlantingStatus, TaskCategory } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { badRequest, DEMO_USER_ID, isFiniteNumber, parseDate } from '@/lib/demo';
+import { PlantingStatus, TaskCategory } from '@/lib/domain-enums';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 const prisma = globalForPrisma.prisma ?? new PrismaClient();

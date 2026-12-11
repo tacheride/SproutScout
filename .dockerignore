@@ -5,6 +5,10 @@
 .next
 node_modules
 npm-debug.log*
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
 Dockerfile*
 docker-compose*.yml
 docker-compose*.yaml

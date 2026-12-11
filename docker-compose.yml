@@ -1,41 +1,16 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: seasonbed
-      POSTGRES_USER: seasonbed
-      POSTGRES_PASSWORD: seasonbed
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - seasonbed-postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U seasonbed -d seasonbed"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  app:
+  sproutscout:
+    image: sproutscout:latest
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://seasonbed:seasonbed@postgres:5432/seasonbed
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
-      - "0.0.0.0:3000:3000"
-    command:
-      - /bin/sh
-      - -c
-      - >
-        npx prisma db push --skip-generate &&
-        npm run prisma:seed &&
-        node server.js
+      - "${SPROUTSCOUT_BIND_ADDRESS:-127.0.0.1}:${SPROUTSCOUT_PORT:-3000}:3000"
+    volumes:
+      - sproutscout-data:/app/db
 
 volumes:
-  seasonbed-postgres:
+  sproutscout-data:

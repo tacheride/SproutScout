@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PlantCategory, Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { DEMO_USER_ID } from '@/lib/demo';
+import { PlantCategory } from '@/lib/domain-enums';
+import { jsonStringArray } from '@/lib/json';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 const prisma = globalForPrisma.prisma ?? new PrismaClient();
@@ -68,10 +70,10 @@ export async function GET(req: NextRequest) {
       ...(query
         ? {
             OR: [
-              { commonName: { contains: query, mode: 'insensitive' } },
-              { botanicalName: { contains: query, mode: 'insensitive' } },
-              { slug: { contains: query, mode: 'insensitive' } },
-              { catalogCategory: { contains: query, mode: 'insensitive' } },
+              { commonName: { contains: query } },
+              { botanicalName: { contains: query } },
+              { slug: { contains: query } },
+              { catalogCategory: { contains: query } },
             ],
           }
         : {}),
@@ -166,8 +168,8 @@ export async function GET(req: NextRequest) {
         waterDetails: metadata?.water_requirement ?? null,
         maturityDays: plant.daysToMaturity,
         frostTolerant: plant.frostTolerant,
-        companions: plant.companions,
-        antagonists: plant.antagonists,
+        companions: jsonStringArray(plant.companions),
+        antagonists: jsonStringArray(plant.antagonists),
         color: plant.colorHex,
         defaultStartDay: startDay,
         defaultEndDay: endDay,

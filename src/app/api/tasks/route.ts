@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient, TaskCategory } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { badRequest, DEMO_USER_ID, parseDate } from '@/lib/demo';
+import { TaskCategory } from '@/lib/domain-enums';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 const prisma = globalForPrisma.prisma ?? new PrismaClient();

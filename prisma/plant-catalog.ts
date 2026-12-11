@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
+import type {
   PlantCategory,
   PlantLifeCycle,
   SunExposure,
   WaterNeeds,
-} from '@prisma/client';
+} from '../src/lib/domain-enums';
+import {
+  PlantCategory as PlantCategoryValue,
+  PlantLifeCycle as PlantLifeCycleValue,
+  SunExposure as SunExposureValue,
+  WaterNeeds as WaterNeedsValue,
+} from '../src/lib/domain-enums';
 
 const catalogDirectory = join(process.cwd(), 'data', 'plant-variety-database');
 
@@ -85,54 +91,54 @@ function spacingInCentimeters(value: string): number | null {
 
 function parseCategory(row: CatalogRow): PlantCategory {
   const category = row.category.toLowerCase();
-  if (category === 'herb') return PlantCategory.HERB;
-  if (category === 'flower' || category === 'native-wildflower') return PlantCategory.FLOWER;
+  if (category === 'herb') return PlantCategoryValue.HERB;
+  if (category === 'flower' || category === 'native-wildflower') return PlantCategoryValue.FLOWER;
 
   const season = row.growing_season.toLowerCase();
-  if (season.includes('warm')) return PlantCategory.WARM_SEASON;
-  if (season.includes('cool') || category === 'microgreen') return PlantCategory.COOL_SEASON;
+  if (season.includes('warm')) return PlantCategoryValue.WARM_SEASON;
+  if (season.includes('cool') || category === 'microgreen') return PlantCategoryValue.COOL_SEASON;
   if (['tomato', 'pepper', 'bean', 'squash', 'melon', 'corn', 'cucumber', 'eggplant'].includes(category)) {
-    return PlantCategory.WARM_SEASON;
+    return PlantCategoryValue.WARM_SEASON;
   }
   if (['lettuce', 'brassica', 'root-vegetable', 'allium', 'pea'].includes(category)) {
-    return PlantCategory.COOL_SEASON;
+    return PlantCategoryValue.COOL_SEASON;
   }
-  return PlantCategory.PERENNIAL;
+  return PlantCategoryValue.PERENNIAL;
 }
 
 function parseLifeCycle(row: CatalogRow): PlantLifeCycle {
   const season = row.growing_season.toLowerCase();
-  if (/\bbiennial\b/.test(season)) return PlantLifeCycle.BIENNIAL;
-  if (/\bperennial\b/.test(season)) return PlantLifeCycle.PERENNIAL;
-  if (/\bannual\b/.test(season)) return PlantLifeCycle.ANNUAL;
+  if (/\bbiennial\b/.test(season)) return PlantLifeCycleValue.BIENNIAL;
+  if (/\bperennial\b/.test(season)) return PlantLifeCycleValue.PERENNIAL;
+  if (/\bannual\b/.test(season)) return PlantLifeCycleValue.ANNUAL;
   if (['berry', 'fruit-tree', 'nut-tree', 'ornamental-tree', 'shade-tree', 'rose', 'shrub'].includes(row.category.toLowerCase())) {
-    return PlantLifeCycle.PERENNIAL;
+    return PlantLifeCycleValue.PERENNIAL;
   }
-  return PlantLifeCycle.UNKNOWN;
+  return PlantLifeCycleValue.UNKNOWN;
 }
 
 function parseSunExposure(value: string): SunExposure | null {
   const normalized = value.toLowerCase().replace(/[_-]+/g, ' ');
-  if (normalized.includes('full sun')) return SunExposure.FULL_SUN;
-  if (normalized.includes('full shade')) return SunExposure.FULL_SHADE;
+  if (normalized.includes('full sun')) return SunExposureValue.FULL_SUN;
+  if (normalized.includes('full shade')) return SunExposureValue.FULL_SHADE;
   if (normalized.includes('partial shade') || normalized.includes('part shade')) {
-    return SunExposure.PART_SHADE;
+    return SunExposureValue.PART_SHADE;
   }
   if (normalized.includes('partial sun') || normalized.includes('part sun')) {
-    return SunExposure.PART_SUN;
+    return SunExposureValue.PART_SUN;
   }
   return null;
 }
 
 function parseWaterNeeds(value: string): WaterNeeds | null {
   const normalized = value.toLowerCase();
-  if (normalized.includes('high')) return WaterNeeds.HIGH;
+  if (normalized.includes('high')) return WaterNeedsValue.HIGH;
   if (
     normalized.includes('low') ||
     normalized.includes('drought tolerant') ||
     (normalized.includes('dry') && !normalized.includes('moist'))
   ) {
-    return WaterNeeds.LOW;
+    return WaterNeedsValue.LOW;
   }
   if (
     (normalized.includes('moist') && normalized.includes('dry')) ||
@@ -142,7 +148,7 @@ function parseWaterNeeds(value: string): WaterNeeds | null {
     normalized.includes('consistent moisture') ||
     normalized.includes('moist')
   ) {
-    return WaterNeeds.MODERATE;
+    return WaterNeedsValue.MODERATE;
   }
   return null;
 }

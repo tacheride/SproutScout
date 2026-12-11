@@ -1,67 +1,12 @@
 // SproutScout — Prisma Database Schema
-// Target database: PostgreSQL
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
-}
-
-enum SunExposure {
-  FULL_SUN
-  PART_SUN
-  PART_SHADE
-  FULL_SHADE
-}
-
-enum BedShape {
-  RECTANGLE
-  L_SHAPE
-  CUSTOM
-}
-
-enum PlantCategory {
-  WARM_SEASON
-  COOL_SEASON
-  HERB
-  FLOWER
-  PERENNIAL
-}
-
-enum PlantLifeCycle {
-  ANNUAL
-  BIENNIAL
-  PERENNIAL
-  UNKNOWN
-}
-
-enum WaterNeeds {
-  LOW
-  MODERATE
-  HIGH
-}
-
-enum PlantingStatus {
-  PLANNED
-  STARTED_INDOORS
-  TRANSPLANTED
-  DIRECT_SOWN
-  HARVESTING
-  COMPLETED
-}
-
-enum TaskCategory {
-  SEED_START
-  HARDEN_OFF
-  PLANT
-  WATER
-  FERTILIZE
-  PRUNE
-  HARVEST
-  BED_PREP
 }
 
 model Garden {
@@ -70,8 +15,8 @@ model Garden {
   name           String
   zipCode        String?     @map("zip_code")
   hardinessZone  String      @map("hardiness_zone") // e.g. "7a"
-  lastFrostDate  DateTime    @map("last_frost_date") @db.Date
-  firstFrostDate DateTime    @map("first_frost_date") @db.Date
+  lastFrostDate  DateTime    @map("last_frost_date")
+  firstFrostDate DateTime    @map("first_frost_date")
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
@@ -86,10 +31,10 @@ model GardenBed {
   id           String      @id @default(cuid())
   gardenId     String      @map("garden_id")
   name         String
-  shapeType    BedShape    @default(RECTANGLE) @map("shape_type")
+  shapeType    String      @default("RECTANGLE") @map("shape_type")
   widthCm      Int         @map("width_cm")
   heightCm     Int         @map("height_cm")
-  sunExposure  SunExposure @default(FULL_SUN) @map("sun_exposure")
+  sunExposure  String      @default("FULL_SUN") @map("sun_exposure")
   soilType     String?     @map("soil_type")
   geometryJson Json?       @map("geometry_json") // Custom polygon points or raised-bed metadata
   createdAt    DateTime    @default(now()) @map("created_at")
@@ -108,22 +53,22 @@ model Plant {
   commonName                String        @map("common_name")
   botanicalName             String?       @map("botanical_name")
   emoji                     String        @default("🌱")
-  category                  PlantCategory
-  lifeCycle                 PlantLifeCycle @default(UNKNOWN) @map("life_cycle")
+  category                  String
+  lifeCycle                 String        @default("UNKNOWN") @map("life_cycle")
   spacingCm                 Int?          @map("spacing_cm")
   rowSpacingCm              Int?          @map("row_spacing_cm")
-  sunRequirement            SunExposure?  @map("sun_requirement")
-  waterNeeds                WaterNeeds?   @default(MODERATE) @map("water_needs")
+  sunRequirement            String?       @map("sun_requirement")
+  waterNeeds                String?       @default("MODERATE") @map("water_needs")
   daysToMaturity            Int?          @map("days_to_maturity")
   frostTolerant             Boolean?      @default(false) @map("frost_tolerant")
   sowIndoorWeeksBeforeFrost Int?          @map("sow_indoor_weeks_before_frost")
   transplantWeeksFromFrost  Int?          @map("transplant_weeks_from_frost")
   directSowWeeksFromFrost   Int?          @map("direct_sow_weeks_from_frost")
-  companions                String[]      @default([]) // Array of Plant slugs
-  antagonists               String[]      @default([]) // Array of Plant slugs
+  companions                Json          @default("[]") // Array of Plant slugs
+  antagonists               Json          @default("[]") // Array of Plant slugs
   colorHex                  String        @default("#22c55e") @map("color_hex")
   notes                     String?
-  catalogDescription        String?       @map("catalog_description") @db.Text
+  catalogDescription        String?       @map("catalog_description")
   catalogCategory           String?       @map("catalog_category")
   catalogSource             String?       @map("catalog_source")
   catalogSourceUrl          String?       @map("catalog_source_url")
@@ -150,11 +95,11 @@ model Planting {
   xCm                   Float          @map("x_cm")
   yCm                   Float          @map("y_cm")
   quantity              Int            @default(1)
-  status                PlantingStatus @default(PLANNED)
-  plannedSowDate        DateTime?      @map("planned_sow_date") @db.Date
-  plannedTransplantDate DateTime?      @map("planned_transplant_date") @db.Date
-  plannedStartDate      DateTime       @map("planned_start_date") @db.Date // Bed occupancy start (for 2D time-slider)
-  plannedHarvestDate    DateTime       @map("planned_harvest_date") @db.Date // Bed occupancy end
+  status                String         @default("PLANNED")
+  plannedSowDate        DateTime?      @map("planned_sow_date")
+  plannedTransplantDate DateTime?      @map("planned_transplant_date")
+  plannedStartDate      DateTime       @map("planned_start_date") // Bed occupancy start (for 2D time-slider)
+  plannedHarvestDate    DateTime       @map("planned_harvest_date") // Bed occupancy end
   notes                 String?
   createdAt             DateTime       @default(now()) @map("created_at")
   updatedAt             DateTime       @updatedAt @map("updated_at")
@@ -174,8 +119,8 @@ model Task {
   plantingId      String?      @map("planting_id")
   title           String
   description     String?
-  category        TaskCategory
-  dueDate         DateTime     @map("due_date") @db.Date
+  category        String
+  dueDate         DateTime     @map("due_date")
   completedAt     DateTime?    @map("completed_at")
   isAutoGenerated Boolean      @default(true) @map("is_auto_generated")
   createdAt       DateTime     @default(now()) @map("created_at")
