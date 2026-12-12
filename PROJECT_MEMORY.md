@@ -17,16 +17,18 @@
 
 ## 3. Runtime & deployment (verified working procedure)
 - **Docker Desktop** on this Windows machine; port mapping `0.0.0.0:3000:3000` → app reachable at `http://<LAN-IP>:3000/garden-planner.html`.
-- **No docker on PATH in the sandbox and no bundled compose plugin.** Use the full path:
-  C:/Users/Matt/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe
+- **Docker and Docker Compose are on PATH** (server v29.10.1, compose v5.8.1, verified 2026-12-12) — no full-path prefix needed.
 - The image is built with COPY (no live bind mount of source) → **source edits only take effect after a rebuild + container recreate.**
 - Container name: `seasonbed-planner-sproutscout-1`. Startup cmd inside image:
   `sh -c "npx prisma db push --skip-generate && npm run prisma:seed && node server.js"`
-- To deploy an edit (rebuild → recreate, preserving the volume):
+- **Canonical deploy:** run the `sproutscout-deploy` OpenCode skill —
+  `pwsh -NoProfile -File .opencode\skills\sproutscout-deploy\scripts\deploy.ps1`
+  (preflight → rebuild → recreate → wait-for-health → SHA256-verify served bytes;
+  handles orphan/stale containers and retries once on name conflict).
+- Manual equivalent (rebuild → recreate, preserving the volume):
   1. Edit file(s) in the repo path above.
-  2. `docker.exe build -t sproutscout:latest .` (from repo root)
-  3. Recreate container with same name, `-p 0.0.0.0:3000:3000`, `-v sproutscout-data:/app/db`, and env pass-through (`PORT`, `HOSTNAME`, `DATABASE_URL`, plus `GEMINI_API_KEY` from `.env`).
-  4. Verify: container up/healthy AND fetch `http://127.0.0.1:3000/garden-planner.html` (and the LAN IP) to confirm new content is actually served — compare served bytes vs repo file; mismatch means stale image.
+  2. `docker compose up -d --build` (from repo root). The Dockerfile sets `PORT`/`HOSTNAME`/`DATABASE_URL` defaults; compose passes `GEMINI_API_KEY` from `.env` and binds `${SPROUTSCOUT_BIND_ADDRESS}:${SPROUTSCOUT_PORT}` → `0.0.0.0:3000`.
+  3. Verify: container up/healthy AND fetch `http://127.0.0.1:3000/garden-planner.html` (and the LAN IP) to confirm new content is actually served — compare served bytes vs repo file; mismatch means stale image.
 
 ## 4. Data policy
 - **All data is demo/seed data only.** No need to preserve user-entered gardens between deploys — resetting/reseeding is fine and expected.
@@ -48,6 +50,9 @@
 - Any earlier compacted turn lives in the transcript file: `C:/Users/Matt/.unsloth/studio/sandbox/__LOCALID_03y6Yek/transcript-__LOCALID_03y6Yek.md` — grep it before assuming something was forgotten.
 
 ## 8. Standing user preferences
+- **At the start of every context/session (and after any context compaction), READ THIS FILE FIRST before acting on this project.** The user explicitly requested it.
+
+- **Docker is on PATH** (`docker` server v29.10.1, `docker compose` v5.8.1). Use the `sproutscout-deploy` skill (`.opencode/skills/sproutscout-deploy/`) — `deploy.ps1` is the canonical one-shot deploy+verify procedure.
 - Verify changes by actually serving them (fetch the URL, confirm new bytes) — not just by editing files.
 - Keep backups of edited files before touching them.
 - User tests primarily on mobile; sanity-check layout assumptions at ~390 px width.

@@ -18,3 +18,8 @@ public/_canary.txt
 public/garden-planner.html.bak*
 _served_copy.html
 probe*.png
+tmp_*
+jscheck.js
+
+# build artifacts
+tsconfig.tsbuildinfo
