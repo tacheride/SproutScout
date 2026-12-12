@@ -7,3 +7,14 @@ node_modules/
 *.db-shm
 *.db-wal
 *.db-journal
+
+# session debug/probe artifacts (kept on disk, never committed)
+probe*.mjs
+inline_check*.js
+check_tmp.js
+browser_probe.py
+.cleanup-backup/
+public/_canary.txt
+public/garden-planner.html.bak*
+_served_copy.html
+probe*.png

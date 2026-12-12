@@ -107,6 +107,16 @@ function parseCategory(row: CatalogRow): PlantCategory {
 }
 
 function parseLifeCycle(row: CatalogRow): PlantLifeCycle {
+  // Explicit per-variety life cycle from varieties.csv; fall back to
+  // growing-season text / category heuristics when it is missing.
+  const explicitLifeCycle = (row.life_cycle ?? '').trim().toLowerCase();
+  const explicit: Record<string, PlantLifeCycle> = {
+    annual: PlantLifeCycleValue.ANNUAL,
+    biennial: PlantLifeCycleValue.BIENNIAL,
+    perennial: PlantLifeCycleValue.PERENNIAL
+  };
+  if (explicit[explicitLifeCycle]) return explicit[explicitLifeCycle];
+
   const season = row.growing_season.toLowerCase();
   if (/\bbiennial\b/.test(season)) return PlantLifeCycleValue.BIENNIAL;
   if (/\bperennial\b/.test(season)) return PlantLifeCycleValue.PERENNIAL;

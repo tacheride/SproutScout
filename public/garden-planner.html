@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="app-build" content="rev-20261212b">
   <title>SproutScout — Garden Planner</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -82,6 +83,13 @@
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
       }
+      /* Auto-hide sticky top bar on scroll down (JS toggles body.mobile-topbar-collapsed).
+         --topbar-h is set at runtime from the measured bar height. */
+      #top-bar { transition: transform .28s cubic-bezier(.4, 0, .2, 1); }
+      main { transition: margin-top .28s cubic-bezier(.4, 0, .2, 1); }
+      body.mobile-topbar-collapsed #top-bar { transform: translateY(-105%); }
+      body.mobile-topbar-collapsed main { margin-top: calc(-1 * var(--topbar-h, 96px)); }
+    }
       body.mobile-controls-open {
         overflow: hidden;
       }
@@ -133,6 +141,24 @@
         display: block;
         padding-bottom: env(safe-area-inset-bottom);
       }
+      /* Slim persistent season scrubber — Garden + Schedule views.
+         Sits in normal flow directly under the Garden Map / Timeline Calendar
+         controls inside the workspace card, and stays pinned while you scroll. */
+      #mobile-scrubber {
+        position: sticky;
+        bottom: calc(56px + env(safe-area-inset-bottom));
+        z-index: 20;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        margin-top: 2px;
+        padding: 7px 12px;
+        background: #0e1310;
+        border: 1px solid #292524;
+        border-radius: .8rem;
+      }
+      body[data-mobile-view="bed"] #mobile-scrubber,
+      body[data-mobile-view="schedule"] #mobile-scrubber { display: flex; }
       #category-filters {
         flex-wrap: nowrap;
         overflow-x: auto;
@@ -338,11 +364,38 @@
       }
     }
   </style>
+<style id="mobile-fix">
+  /* Persistent bottom nav (rebuilt fresh; overrides the dead media block) */
+  #mobile-bottom-nav{position:fixed !important;left:0 !important;right:0 !important;bottom:0 !important;z-index:85;display:block !important;transform:none;opacity:1;padding-bottom:env(safe-area-inset-bottom)}
+body:not([data-mobile-view]) #mobile-bottom-nav{display:none !important}
+  body[data-mobile-view] main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  /* Slim scrubber pinned above the bottom nav */
+  #mobile-scrubber{position:sticky;bottom:56px;z-index:20;display:none;align-items:center;gap:8px;margin-top:4px;padding:6px 10px;background:#0e1310;border:1px solid #292524;border-radius:.8rem}
+  body[data-mobile-view="bed"] #mobile-scrubber,body[data-mobile-view="schedule"] #mobile-scrubber{display:flex}
+  /* Play/Pause inline with the slider, compact */
+  #mobile-play-btn{width:26px;height:26px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:11px;background:#10b981;color:#0a0a0a;line-height:1}
+  #mobile-scrubber input[type=range]{flex:1;min-width:0;margin:0;height:24px}
+  #mobile-scrubber-label,#mobile-scrubber-date{flex:none;font-size:11px}
+</style><!-- GPV=20261212a -->
+<script>
+(function(){
+  var MARKER="GPV=20261212a";
+  try{
+    if(sessionStorage.getItem("gp_stale_bust")){console.warn("GP: already tried cache-busted reload");return;}
+    fetch(location.href,{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
+      if(t.indexOf(MARKER)!==-1){sessionStorage.removeItem("gp_stale_bust");return;}
+      sessionStorage.setItem("gp_stale_bust","1");
+      console.warn("GP: serving stale cached document, reloading cache-busted");
+      location.replace(location.protocol+"//"+location.host+location.pathname+"?_gp="+Date.now());
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script>
 </head>
 <body class="min-h-screen flex flex-col" data-mobile-view="bed" data-mobile-schedule-view="agenda">
 
   <!-- Sticky Top Bar: Navigation + Season Timeline -->
-  <div class="sticky top-0 z-30 bg-[#141b17]/95 backdrop-blur-md border-b border-emerald-950/80 shadow-lg">
+  <div id="top-bar" class="sticky top-0 z-30 bg-[#141b17]/95 backdrop-blur-md border-b border-emerald-950/80 shadow-lg">
     <header class="border-b border-stone-800 px-4 py-2.5">
       <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex w-full items-center justify-between gap-2 lg:w-auto">
@@ -400,11 +453,6 @@
 
           <button id="clear-bed-btn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-rose-500/40 bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 transition-colors disabled:cursor-not-allowed disabled:opacity-40">
             Clear Space
-          </button>
-
-          <button id="ai-drawer-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/25 transition-colors">
-            <span>&#10024;</span>
-            <span>AI Assistant</span>
           </button>
         </div>
 
@@ -581,6 +629,15 @@
           </div>
         </div>
 
+        <!-- Slim persistent season scrubber (Garden + Schedule views) -->
+        <div id="mobile-scrubber" role="group" aria-label="Season timeline">
+          <button id="mobile-play-btn" type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 shadow-sm transition-colors" aria-label="Play or pause season" title="Play Season">
+            <span id="mobile-play-icon">&#9654;</span>
+          </button>
+          <input id="mobile-season-slider" type="range" min="0" max="260" value="80" class="season-slider w-full flex-1" aria-label="Season date slider" />
+          <span id="mobile-scrubber-date" class="shrink-0 text-[11px] font-bold whitespace-nowrap text-stone-100">May 20</span>
+        </div>
+
         <!-- View 1: SVG Canvas Container -->
         <div id="view-canvas">
           <div id="canvas-drop-zone" class="relative w-full rounded-xl overflow-hidden border-4 border-amber-950 shadow-inner soil-pattern">
@@ -638,6 +695,9 @@
     <aside id="planner-sidebar" class="lg:col-span-3 flex flex-col gap-4">
       <!-- Selected Plant Details -->
       <div id="inspector-panel" class="bg-[#171f1a] rounded-2xl border border-stone-800 shadow-sm p-3.5">
+        <div id="inspector-handle" class="mx-auto my-1 flex h-6 w-full touch-none select-none items-center justify-center" role="button" tabindex="0" aria-label="Sheet handle: tap to expand or collapse, drag down to close">
+          <span class="h-1.5 w-12 rounded-full bg-stone-600"></span>
+        </div>
         <div class="flex items-center justify-between gap-3 mb-2">
           <h2 id="inspector-title" class="text-sm font-bold text-stone-100">Planting Details</h2>
           <button id="inspector-close-btn" type="button" class="lg:hidden min-h-10 min-w-10 rounded-lg text-stone-300 hover:bg-stone-800" aria-label="Close planting inspector">×</button>
@@ -667,6 +727,15 @@
           <div id="repo-plant-description" class="text-xs text-stone-300"></div>
           <a id="repo-plant-source" class="hidden text-xs text-emerald-400 underline" target="_blank" rel="noopener noreferrer">View growing sources</a>
           <button id="repo-plant-place-btn" type="button" class="min-h-11 w-full rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-stone-950 hover:bg-emerald-400">Place in this space</button>
+          <button id="repo-aim-start-btn" type="button" class="hidden min-h-11 w-full rounded-lg border border-emerald-500/60 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-300">Aim on the bed</button>
+          <div id="repo-aim-controls" class="hidden space-y-1.5">
+            <p id="repo-aim-hint" class="text-[10px] text-emerald-300/80 leading-snug"></p>
+            <button id="repo-aim-place-btn" type="button" class="min-h-11 w-full rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-stone-950">Place here</button>
+            <div class="flex gap-2">
+              <button id="repo-aim-another-btn" type="button" class="min-h-11 flex-1 rounded-lg border border-emerald-500/60 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-300">Place another</button>
+              <button id="repo-aim-done-btn" type="button" class="min-h-11 flex-1 rounded-lg border border-stone-700 px-3 py-2 text-xs font-bold text-stone-400">Done</button>
+            </div>
+          </div>
         </div>
         <div id="inspector-body" class="hidden space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -683,18 +752,23 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <label class="block">
-              <span class="text-[11px] font-medium text-stone-400">Plant Date</span>
-              <input id="insp-start-date" type="date" class="mt-0.5 w-full px-2 py-1.5 rounded-lg bg-[#0e1310] text-stone-100 border border-stone-700 text-xs" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] font-medium text-stone-400">Harvest / End</span>
-              <input id="insp-end-date" type="date" class="mt-0.5 w-full px-2 py-1.5 rounded-lg bg-[#0e1310] text-stone-100 border border-stone-700 text-xs" />
-            </label>
+          <div id="insp-peek-summary" class="flex flex-wrap gap-1.5"></div>
+          <div class="space-y-1.5 insp-full-part text-xs">
+            <div class="flex items-center gap-1">
+              <span class="w-[72px] shrink-0 text-[11px] font-medium text-stone-400">Plant Date</span>
+              <button type="button" data-date-field="start" data-days="-7" aria-label="Earlier by a week" class="insp-date-stepper h-8 w-8 shrink-0 rounded-lg border border-stone-700 bg-[#121814] text-xs font-bold text-stone-300">−</button>
+              <input id="insp-start-date" type="date" class="min-w-0 flex-1 px-2 py-1.5 rounded-lg bg-[#0e1310] text-stone-100 border border-stone-700 text-xs" />
+              <button type="button" data-date-field="start" data-days="7" aria-label="Later by a week" class="insp-date-stepper h-8 w-8 shrink-0 rounded-lg border border-stone-700 bg-[#121814] text-xs font-bold text-stone-300">+</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="w-[72px] shrink-0 text-[11px] font-medium text-stone-400">Harvest / End</span>
+              <button type="button" data-date-field="end" data-days="-7" aria-label="Earlier by a week" class="insp-date-stepper h-8 w-8 shrink-0 rounded-lg border border-stone-700 bg-[#121814] text-xs font-bold text-stone-300">−</button>
+              <input id="insp-end-date" type="date" class="min-w-0 flex-1 px-2 py-1.5 rounded-lg bg-[#0e1310] text-stone-100 border border-stone-700 text-xs" />
+              <button type="button" data-date-field="end" data-days="7" aria-label="Later by a week" class="insp-date-stepper h-8 w-8 shrink-0 rounded-lg border border-stone-700 bg-[#121814] text-xs font-bold text-stone-300">+</button>
+            </div>
           </div>
 
-          <div class="rounded-lg border border-stone-800 bg-[#0e1310] p-2.5 space-y-2">
+          <div class="rounded-lg border border-stone-800 bg-[#0e1310] p-2.5 space-y-2 insp-full-part">
             <label class="block text-[11px] font-medium text-stone-400">
               Life cycle
               <select id="insp-life-cycle" class="mt-1 w-full rounded-lg border border-stone-700 bg-[#121814] px-2 py-2 text-xs text-stone-100">
@@ -718,8 +792,11 @@
             </div>
           </div>
 
-          <div id="insp-relations" class="text-xs space-y-1.5 pt-1 border-t border-stone-800">
-            <!-- Populated by JS -->
+          <button id="insp-details-toggle" type="button" aria-expanded="true" class="mt-2 min-h-9 w-full rounded-lg border border-stone-700 bg-[#121814] px-2 text-xs font-semibold text-stone-300">Hide details ▴</button>
+          <div id="insp-relations-wrap" class="text-xs space-y-1.5 pt-1 border-t border-stone-800 insp-full-part">
+            <div id="insp-relations" class="space-y-1.5">
+              <!-- Populated by JS -->
+            </div>
           </div>
         </div>
       </div>
@@ -737,7 +814,7 @@
     </aside>
   </main>
 
-  <nav id="mobile-bottom-nav" class="fixed inset-x-0 bottom-0 z-[70] border-t border-stone-700 bg-[#141b17]/95 backdrop-blur-md" aria-label="Planner sections">
+  <nav id="mobile-bottom-nav" class="fixed inset-x-0 bottom-0 z-[80] border-t border-stone-600 bg-[#141b17] shadow-[0_-2px_10px_rgba(0,0,0,.45)]" aria-label="Planner sections">
     <div class="mx-auto flex max-w-xl">
       <button type="button" data-mobile-view="bed" aria-current="page" class="mobile-nav-button flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-emerald-300">
         <span aria-hidden="true" class="text-base md:text-lg">▦</span><span class="text-[10px] font-semibold md:text-xs">Garden</span>
@@ -750,6 +827,9 @@
       </button>
       <button type="button" data-mobile-view="tasks" aria-current="false" class="mobile-nav-button flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-stone-400">
         <span aria-hidden="true" class="text-base md:text-lg">✓</span><span class="text-[10px] font-semibold md:text-xs">Tasks</span>
+      </button>
+      <button id="nav-ai-btn" type="button" aria-label="Open AI Assistant" title="AI Assistant" class="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-stone-400 transition-colors active:bg-emerald-950/60">
+        <span aria-hidden="true" class="text-base md:text-lg">✨</span><span class="text-[10px] font-semibold md:text-xs">AI</span>
       </button>
     </div>
   </nav>
@@ -787,8 +867,20 @@
     </form>
   </aside>
 
+  <style id="insp-sheet-style">
+    body.insp-sheet-mode #inspector-panel{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:var(--gp-nav-h,56px)!important;z-index:65!important;margin:0!important;border-radius:18px 18px 12px 12px!important;background:#171f1a!important;box-shadow:0 -10px 34px rgba(0,0,0,.55);max-height:min(60dvh,540px);overflow-y:auto;transition:transform .28s ease;padding:6px 12px 24px}
+    body[data-insp-snap="peek"] #inspector-panel{max-height:min(34dvh,300px)!important}
+    body[data-insp-snap="closed"] #inspector-panel{transform:translateY(calc(100% + 28px))!important}
+    body.insp-sheet-mode #inspector-handle{display:flex;margin-top:-6px;cursor:grab}
+    body:not(.insp-sheet-mode) #inspector-handle{display:none!important}
+    body[data-insp-snap="peek"] #inspector-panel .insp-full-part{display:none!important}
+  </style>
+
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-stone-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg transition-opacity"></div>
+  <div id="toast" class="fixed bottom-4 right-4 z-[120] flex items-center gap-3 hidden bg-stone-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg transition-opacity">
+    <span id="toast-msg"></span>
+    <button id="toast-action-btn" type="button" class="hidden min-h-8 shrink-0 rounded-lg bg-emerald-500/15 px-3 text-xs font-bold text-emerald-300 hover:bg-emerald-400/25">Undo</button>
+  </div>
 
   <script>
     (function () {
@@ -1506,6 +1598,10 @@
       const playIcon = document.getElementById('play-icon');
       const playLabel = document.getElementById('play-label');
       const seasonSlider = document.getElementById('season-slider');
+      const mobileSeasonSlider = document.getElementById('mobile-season-slider');
+      const mobilePlayBtn = document.getElementById('mobile-play-btn');
+      const mobilePlayIcon = document.getElementById('mobile-play-icon');
+      const mobileScrubberDate = document.getElementById('mobile-scrubber-date');
       const seasonYearSelect = document.getElementById('season-year-select');
       const mobileSeasonYear = document.getElementById('mobile-season-year');
       const currentDateLabel = document.getElementById('current-date-label');
@@ -1578,7 +1674,7 @@
       const mobileConflictCount = document.getElementById('mobile-conflict-count');
       const moveStepLabel = document.getElementById('move-step-label');
       const toastEl = document.getElementById('toast');
-      const aiDrawerBtn = document.getElementById('ai-drawer-btn');
+      const aiTriggerBtns = Array.from(document.querySelectorAll('#ai-drawer-btn, #ai-fab, #nav-ai-btn')).filter(Boolean);
       const aiDrawer = document.getElementById('ai-drawer');
       const aiDrawerBackdrop = document.getElementById('ai-drawer-backdrop');
       const aiCloseBtn = document.getElementById('ai-close-btn');
@@ -1590,11 +1686,22 @@
       let gardenSetupOriginal = null;
 
       let toastTimer = null;
-      function showToast(msg) {
-        toastEl.textContent = msg;
+      let toastActionHandler = null;
+      function showToast(msg, opts) {
+        const o = opts || {};
+        const actionBtn = document.getElementById('toast-action-btn');
+        if (actionBtn && typeof o.onAction === 'function' && o.actionLabel) {
+          toastActionHandler = o.onAction;
+          actionBtn.textContent = o.actionLabel;
+          actionBtn.onclick = () => { try { o.onAction(); } finally { toastActionHandler = null; clearTimeout(toastTimer); } };
+          actionBtn.classList.remove('hidden');
+        } else if (actionBtn) {
+          toastActionHandler = null; actionBtn.onclick = null; actionBtn.classList.add('hidden');
+        }
+        document.getElementById('toast-msg').textContent = msg;
         toastEl.classList.remove('hidden');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+        toastTimer = setTimeout(() => { toastEl.classList.add('hidden'); toastActionHandler = null; }, (o.actionLabel && o.onAction) ? 6500 : 2600);
       }
 
       function gardenSpaceTypeLabel(type) {
@@ -2453,7 +2560,7 @@
             : areaFit.status === 'unknown' ? 'text-stone-500' : 'text-emerald-300';
           const ringCls = isSelected ? 'border-emerald-400 bg-emerald-950/70 ring-2 ring-emerald-500/30' : 'border-stone-800 bg-[#121814] hover:border-emerald-600/70 hover:bg-[#1a241e]';
           return `
-            <div draggable="${canPlace}" data-plant-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-disabled="false" aria-label="Select ${escapeHtml(p.name)}; ${escapeHtml(lifeCycleLabel)}; sun: ${escapeHtml(needs.sun || 'not listed')}; water: ${escapeHtml(needs.water || 'not listed')}; soil: ${escapeHtml(soilSummary)}; ${escapeHtml(areaFit.short)}" title="${canPlace ? '' : 'Select to review life cycle or missing growing data'}" class="plant-card ${canPlace ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} rounded-xl border p-2.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${ringCls}">
+            <div draggable="${canPlace && !isTouchDevice()}" data-plant-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-disabled="false" aria-label="Select ${escapeHtml(p.name)}; ${escapeHtml(lifeCycleLabel)}; sun: ${escapeHtml(needs.sun || 'not listed')}; water: ${escapeHtml(needs.water || 'not listed')}; soil: ${escapeHtml(soilSummary)}; ${escapeHtml(areaFit.short)}" title="${canPlace ? '' : 'Select to review life cycle or missing growing data'}" class="plant-card ${canPlace && !isTouchDevice() ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} rounded-xl border p-2.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${ringCls}">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-xl shrink-0">${escapeHtml(p.emoji)}</span>
@@ -2499,6 +2606,13 @@
             if (state.selectedRepoPlantId) state.selectedPlacementId = null;
             renderPlantRepo();
             renderInspector();
+            const canPlaceAim = isTouchDevice() && canPlacePlant(plant, getSelectedRepoLifeCycle(plant));
+            if (isTouchDevice() && state.aim.active && state.aim.plantId === pid) {
+              cancelAim(false);
+            } else if (canPlaceAim) {
+              setPlantPickerOpen(true);
+              enterAimMode(pid, false);
+            }
             if (state.selectedRepoPlantId && window.matchMedia('(max-width: 1023px)').matches) {
               focusInspectorPane();
             }
@@ -3147,6 +3261,11 @@
         const showRepoDetails = Boolean(repoPlant &&
           (document.body.dataset.mobileView === 'plants' ||
             (state.plantPickerOpen && document.body.dataset.mobileView === 'bed')));
+        const inspSheetModeNow = isInspSheetMode() && Boolean(pl || showRepoDetails);
+        document.body.classList.toggle('insp-sheet-mode', inspSheetModeNow);
+        const handleElNow = document.getElementById('inspector-handle');
+        if (handleElNow) handleElNow.classList.toggle('hidden', !inspSheetModeNow);
+        if (inspSheetModeNow && !state.inspSnap) setInspSnap('peek');
         document.body.classList.toggle('has-selected-inspector', Boolean(pl || showRepoDetails));
         document.body.classList.toggle('has-selected-placement', Boolean(pl));
         if (!pl && !repoPlant) {
@@ -3606,9 +3725,92 @@
       }
 
       function focusInspectorPane() {
+        if (isInspSheetMode()) { setInspSnap(state.inspSnap === 'half' ? 'half' : 'peek'); return; }
         if (!window.matchMedia('(max-width: 1023px)').matches) return;
         requestAnimationFrame(() => inspectorPanel.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       }
+
+      // --- Inspector bottom-sheet (mobile): snap points, drag, date steppers ---
+      state.inspSnap = null;
+      state.inspDetailsOpen = true;
+
+      function isInspSheetMode() {
+        const mv = document.body.dataset.mobileView;
+        return (mv === 'bed' || mv === 'schedule') && window.matchMedia('(max-width: 1023px)').matches;
+      }
+
+      function setInspSnap(snap) {
+        state.inspSnap = snap;
+        if (snap) document.body.dataset.inspSnap = snap;
+        else delete document.body.dataset.inspSnap;
+      }
+
+      const inspSheetHandle = document.getElementById('inspector-handle');
+      let inspDragging = false, inspMoved = false, inspDragY0 = 0, inspLastDy = 0;
+
+      function syncInspNavVar() {
+        const n = document.getElementById('mobile-bottom-nav');
+        if (n) document.documentElement.style.setProperty('--gp-nav-h', Math.max(n.offsetHeight || 56, 40) + 'px');
+      }
+      window.addEventListener('resize', syncInspNavVar);
+      syncInspNavVar();
+
+      function finishInspDrag(e) {
+        if (!inspDragging) return;
+        const dy = Math.min(640, Math.max(0, (e && e.clientY != null ? e.clientY : inspDragY0 + inspLastDy) - inspDragY0));
+        inspectorPanel.style.transform = '';
+        inspectorPanel.style.transition = '';
+        inspDragging = false;
+        try { if (e && inspSheetHandle.releasePointerCapture) inspSheetHandle.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (dy > 56) setInspSnap('closed');
+        else if (!inspMoved) setInspSnap(state.inspSnap === 'half' ? 'peek' : 'half');
+      }
+
+      if (inspSheetHandle) {
+        inspSheetHandle.addEventListener('pointerdown', e => {
+          if (!document.body.classList.contains('insp-sheet-mode')) return;
+          e.preventDefault();
+          inspDragging = true; inspMoved = false; inspLastDy = 0;
+          inspDragY0 = e.clientY;
+          try { inspSheetHandle.setPointerCapture(e.pointerId); } catch (err) {}
+          inspectorPanel.style.transition = 'none';
+        });
+        inspSheetHandle.addEventListener('pointermove', e => {
+          if (!inspDragging) return;
+          const dy = Math.min(640, Math.max(0, e.clientY - inspDragY0));
+          if (dy > 12) inspMoved = true;
+          inspLastDy = dy;
+          inspectorPanel.style.transform = 'translateY(' + dy + 'px)';
+        });
+        inspSheetHandle.addEventListener('pointerup', finishInspDrag);
+        inspSheetHandle.addEventListener('pointercancel', () => finishInspDrag(null));
+      }
+
+      function shiftPlantingDate(field, days) {
+        const pl = state.placements.find(p => p.id === state.selectedPlacementId);
+        if (!pl) return;
+        const input = document.getElementById(field === 'start' ? 'insp-start-date' : 'insp-end-date');
+        const parts = (input.value || '').split('-').map(Number);
+        if (parts.length !== 3 || isNaN(parts[0])) return;
+        const cur = new Date(parts[0], parts[1] - 1, parts[2]);
+        if (isNaN(cur.getTime())) return;
+        const base = new Date(state.currentYear, 2, 1);
+        const nd = new Date(cur); nd.setDate(nd.getDate() + days);
+        const d = Math.round((nd - base) / 86400000);
+        if (field === 'start') pl.startDay = Math.max(0, Math.min(pl.endDay, d));
+        else pl.endDay = Math.min(SEASON_DAYS, Math.max(pl.startDay, d));
+        renderAll(); saveLayout();
+      }
+
+      document.querySelectorAll('.insp-date-stepper').forEach(btn => {
+        btn.addEventListener('click', () => shiftPlantingDate(btn.dataset.dateField, Number(btn.dataset.days) || 0));
+      });
+
+      const inspDetailsToggleBtn = document.getElementById('insp-details-toggle');
+      if (inspDetailsToggleBtn) inspDetailsToggleBtn.addEventListener('click', () => {
+        state.inspDetailsOpen = !state.inspDetailsOpen;
+        renderInspector();
+      });
 
       function setMobileScheduleView(view) {
         state.mobileScheduleView = view;
@@ -3636,6 +3838,43 @@
         });
       });
 
+      // --- Auto-hide sticky top bar when scrolling down (mobile) ---
+      const topBarEl = document.getElementById('top-bar');
+      const mobileScrollState = new Map();
+
+      function isMobileViewport() {
+        return window.matchMedia('(max-width: 1023px)').matches;
+      }
+      function setTopBarHidden(hidden) {
+        if (!isMobileViewport()) hidden = false;
+        document.body.classList.toggle('mobile-topbar-collapsed', hidden);
+      }
+      // --topbar-h feeds the main margin compensation (CSS above)
+      function measureTopBar() {
+        topBarEl.style.setProperty('--topbar-h', topBarEl.offsetHeight + 'px');
+      }
+
+      const onDocScroll = e => {
+        if (!isMobileViewport()) return;
+        // Sheet open needs the bar visible — never collapse while it's up.
+        if (mobileMenuToggle.getAttribute('aria-expanded') === 'true') return;
+        let cur, key;
+        if (e.target && typeof e.target.scrollTop === 'number') {
+          cur = e.target.scrollTop;      // scroll inside a panel (plants / tasks / bed)
+          key = e.target;
+        } else {
+          cur = Math.max(window.scrollY || document.documentElement.scrollTop, 0);
+          key = window;                   // viewport scroll
+        }
+        const last = mobileScrollState.get(key);
+        if (last !== undefined && Math.abs(cur - last) > 8) {
+          if (cur > last) setTopBarHidden(true);            // scrolling down -> collapse
+          else if (cur <= 40) setTopBarHidden(false);       // scrolled back near top -> show
+        }
+        mobileScrollState.set(key, cur);
+      };
+      document.addEventListener('scroll', onDocScroll, { capture: true, passive: true });
+
       // --- Controls & Events ---
       mobileMenuToggle.addEventListener('click', () => {
         const expanded = mobileMenuToggle.getAttribute('aria-expanded') !== 'true';
@@ -3647,9 +3886,9 @@
         mobileMenuIcon.textContent = expanded ? '×' : '☰';
         mobileMenuLabel.textContent = expanded ? 'Close' : 'Menu';
         mobileControlSheet.classList.toggle('hidden', !expanded);
-        seasonControls.classList.toggle('hidden', !expanded);
         mobileControlBackdrop.classList.toggle('hidden', !expanded);
         document.body.classList.toggle('mobile-controls-open', expanded);
+        if (expanded) setTopBarHidden(false);
       });
       mobileControlBackdrop.addEventListener('click', () => mobileMenuToggle.click());
       document.addEventListener('keydown', event => {
@@ -3667,6 +3906,11 @@
         mobileSeasonPhase.textContent = phase;
         seasonYearSelect.value = state.currentYear;
         mobileSeasonYear.textContent = state.currentYear;
+        if (mobileSeasonSlider) {
+          mobileSeasonSlider.value = String(state.currentDay);
+          mobileScrubberDate.textContent = date;
+          mobilePlayIcon.innerHTML = state.playing ? '&#10074;&#10074;' : '&#9654;';
+        }
       }
 
       function renderAll() {
@@ -3699,6 +3943,19 @@
         updateDateHeader();
         renderAll();
         saveLayout();
+      });
+
+      // Mobile scrubber: play button delegates to the desktop control
+      if (mobilePlayBtn && playSeasonBtn) mobilePlayBtn.addEventListener('click', () => playSeasonBtn.click());
+
+      mobileSeasonSlider.addEventListener('input', () => {
+        seasonSlider.value = mobileSeasonSlider.value;
+        state.currentDay = Number(mobileSeasonSlider.value);
+        updateDateHeader();
+        renderBed();
+        if (state.activeView === 'gantt') renderGantt();
+        renderInspector();
+        renderTasks();
       });
 
       playSeasonBtn.addEventListener('click', () => {
@@ -3941,15 +4198,29 @@
       });
 
       inspDelBtn.addEventListener('click', () => {
-        state.placements = state.placements.filter(p => p.id !== state.selectedPlacementId);
+        const removed = state.placements.find(p => p.id === state.selectedPlacementId);
+        if (!removed) return;
+        const snapshot = Object.assign({}, removed);
+        state.placements = state.placements.filter(p => p.id !== snapshot.id);
         state.selectedPlacementId = null;
         renderAll();
         saveLayout();
+        const rp = getPlant(snapshot.plantId);
+        showToast('Removed ' + (rp ? rp.name : 'plant'), {
+          actionLabel: 'Undo',
+          onAction: () => {
+            if (!state.placements.some(p => p.id === snapshot.id)) state.placements.push(snapshot);
+            state.selectedPlacementId = snapshot.id;
+            renderAll();
+            saveLayout();
+          }
+        });
       });
 
       function closeInspector() {
         state.selectedPlacementId = null;
         state.selectedRepoPlantId = null;
+        setInspSnap(null);
         renderAll();
       }
 
@@ -4002,12 +4273,13 @@
       function openAiDrawer(open) {
         aiDrawer.classList.toggle('translate-x-full', !open);
         aiDrawerBackdrop.classList.toggle('hidden', !open);
+        document.body.classList.toggle('ai-drawer-open', open);
       }
 
-      aiDrawerBtn.addEventListener('click', () => {
+      aiTriggerBtns.forEach(btn => btn.addEventListener('click', () => {
         if (mobileMenuToggle.getAttribute('aria-expanded') === 'true') mobileMenuToggle.click();
         openAiDrawer(true);
-      });
+      }));
       aiCloseBtn.addEventListener('click', () => openAiDrawer(false));
       aiDrawerBackdrop.addEventListener('click', () => openAiDrawer(false));
 
@@ -4222,6 +4494,202 @@
 
       renderAiMessages();
 
+      // ---- Touch placement assist: tap-to-aim reticle over the bed ----
+      function isTouchDevice() { return window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; }
+
+      state.aim = { active: false, plantId: null, x: 0, y: 0 };
+      let aimDragging = null;
+
+      const aimStyle = document.createElement('style');
+      aimStyle.textContent = [
+        '#aim-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; display: none; }',
+        'body[data-touch-aim="on"] #aim-overlay { display: block; }',
+        '#aim-reticle { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }',
+        '#aim-ring { border: 1.5px dashed rgba(110,231,183,.85); border-radius: 9999px; position: absolute; left: 0; top: 0; transform: translate(-50%,-50%); display: flex; align-items: center; justify-content: center; font-size: 22px; }',
+        '#aim-ring::before, #aim-ring::after { content: ""; position: absolute; background: rgba(167,243,208,.9); }',
+        '#aim-ring::before { width: 2px; height: 26px; left: 50%; top: 50%; transform: translate(-50%,-50%); }',
+        '#aim-ring::after { width: 26px; height: 2px; left: 50%; top: 50%; transform: translate(-50%,-50%); }',
+        '#aim-label { position: absolute; left: 50%; top: calc(50% + var(--ring,34px)); transform: translateX(-50%); font-size: 10px; font-weight: 700; color: rgb(167,243,208); background: rgba(6,23,15,.85); border: 1px solid rgba(110,231,183,.4); padding: 1px 6px; border-radius: 999px; white-space: nowrap; }'
+      ].join('\n');
+      document.head.appendChild(aimStyle);
+
+      function aimPlant() { return getPlant(state.aim.plantId) || null; }
+      function countPlantsWithPid(pid) { return (state.placements || []).filter(pl => pl.plantId === pid).length; }
+
+      // After a placement, placePlantAt() clears the repo selection and selects
+      // the new planting; re-select the plant so sticky aim controls stay visible.
+      function restoreRepoSelection(pid) {
+        state.selectedPlacementId = null;
+        state.selectedRepoPlantId = pid;
+        renderPlantRepo();
+        renderInspector();
+      }
+
+      function clampAim(x, y, radius) {
+        const dims = gardenMapDimensions();
+        return { x: Math.min(Math.max(radius, x), Math.max(radius, dims.width - radius)),
+                y: Math.min(Math.max(radius, y), Math.max(radius, dims.height - radius)) };
+      }
+
+      function ensureAimOverlay() {
+        let el = document.getElementById('aim-overlay');
+        if (!el) { el = document.createElement('div'); el.id = 'aim-overlay'; canvasDropZone.appendChild(el); }
+        return el;
+      }
+
+      function renderAimReticle() {
+        const plant = aimPlant();
+        const active = state.aim.active && isTouchDevice() && !!plant;
+        document.body.dataset.touchAim = active ? 'on' : '';
+        if (!active) return;
+        const overlay = ensureAimOverlay();
+        const rect = bedSvg.getBoundingClientRect();
+        const dims = gardenMapDimensions();
+        const scale = (rect.width / dims.width) || 1;
+        let ring = overlay.querySelector('#aim-reticle');
+        if (!ring) {
+          ring = document.createElement('div');
+          ring.id = 'aim-reticle';
+          ring.innerHTML = '<div id="aim-ring"><span id="aim-emoji"></span><span id="aim-label"></span></div>';
+          overlay.appendChild(ring);
+        }
+        const d = Math.max((plant.spacing || 12) * scale, 34);
+        const ringEl = ring.querySelector('#aim-ring');
+        ringEl.style.width = d + 'px';
+        ringEl.style.height = d + 'px';
+        ringEl.style.setProperty('--ring', (d / 2 + 10) + 'px');
+        ring.querySelector('#aim-emoji').textContent = plant.emoji || '\ud83c\udf31';
+        const lbl = ring.querySelector('#aim-label');
+        lbl.textContent = String(plant.spacing || 12) + '" spacing';
+        ring.style.transform = 'translate(' + (state.aim.x * scale) + 'px,' + (state.aim.y * scale) + 'px)';
+      }
+
+      function moveAimPoint(cx, cy) {
+        const plant = aimPlant(); if (!plant) return;
+        const pt = clientToSvg(cx, cy);
+        state.aim.x = snapVal(pt.x);
+        state.aim.y = snapVal(pt.y);
+        const c = clampAim(state.aim.x, state.aim.y, (plant.spacing || 12) / 2 + 1);
+        state.aim.x = c.x; state.aim.y = c.y;
+        renderAimReticle();
+      }
+
+      function syncAimControls() {
+        const controls = document.getElementById('repo-aim-controls');
+        const hint = document.getElementById('repo-aim-hint');
+        if (!controls) return;
+        const active = state.aim.active && isTouchDevice();
+        controls.classList.toggle('hidden', !active);
+        syncAimStartBtn();
+        if (active) {
+          const plant = aimPlant();
+          if (hint && plant) hint.textContent = 'Aim ' + plant.name + ' on the bed, then Place here. Tap or drag anywhere on the bed to move it.';
+          renderAimReticle();
+        }
+      }
+
+      function syncAimStartBtn() {
+        const startBtn = document.getElementById('repo-aim-start-btn');
+        if (!startBtn) return;
+        let show = false;
+        if (isTouchDevice() && repoPlantDetails && !repoPlantDetails.classList.contains('hidden') && state.selectedRepoPlantId) {
+          const pl = getPlant(state.selectedRepoPlantId);
+          show = !!pl && canPlacePlant(pl, getSelectedRepoLifeCycle(pl));
+        }
+        startBtn.classList.toggle('hidden', !show);
+      }
+
+      function rearmAtStep(step) {
+        const plant = aimPlant();
+        if (!plant) { cancelAim(true); return; }
+        for (const [dx, dy] of [[step, 0], [0, step], [-step, 0], [0, -step]]) {
+          const nx = snapVal(state.aim.x + dx);
+          const ny = snapVal(state.aim.y + dy);
+          const c = clampAim(nx, ny, (plant.spacing || 12) / 2 + 1);
+          if (Math.abs(c.x - state.aim.x) > 0.5 || Math.abs(c.y - state.aim.y) > 0.5) { state.aim.x = c.x; state.aim.y = c.y; break; }
+        }
+      }
+
+      function commitAimPoint() {
+        const plant = aimPlant();
+        if (!plant || !state.aim.active) return;
+        const pid = state.aim.plantId;
+        const before = countPlantsWithPid(pid);
+        placePlantAt(pid, state.aim.x, state.aim.y);
+        restoreRepoSelection(pid);
+        syncAimControls();
+        setTimeout(() => {
+          if (!state.aim.active || !isTouchDevice()) return;
+          if (countPlantsWithPid(pid) > before) {
+            rearmAtStep(Math.max(plant.spacing || 12, 6));
+            renderAimReticle();
+            showToast('Placed ' + plant.name + ' - tap the bed for another.');
+          } else if (!canPlacePlant(plant, getSelectedRepoLifeCycle(plant))) {
+            cancelAim(false);
+            closePlantPicker();
+          }
+        }, 350);
+      }
+
+      function cancelAim(silent) {
+        state.aim.active = false;
+        document.body.dataset.touchAim = '';
+        syncAimControls();
+        if (!silent && typeof renderInspector === 'function') renderInspector();
+      }
+
+      function enterAimMode(pid, fromPickerAlreadyOpen) {
+        const plant = getPlant(pid);
+        if (!plant || !isTouchDevice()) return false;
+        if (state.selectedRepoPlantId !== pid) state.selectedRepoPlantId = pid;
+        if (!getSelectedRepoLifeCycle(plant)) return false;
+        state.aim.plantId = pid;
+        state.aim.x = snapVal(state.bedWidth / 2);
+        state.aim.y = snapVal(state.bedHeight / 2);
+        const c = clampAim(state.aim.x, state.aim.y, (plant.spacing || 12) / 2 + 1);
+        state.aim.x = c.x; state.aim.y = c.y;
+        if (!fromPickerAlreadyOpen) { setPlantPickerOpen(true); renderPlantRepo(); }
+        state.aim.active = true;
+        syncAimControls();
+        return true;
+      }
+
+      // Pan/tap the bed while aiming - capture phase wins over bed handlers
+      canvasDropZone.addEventListener('pointerdown', e => {
+        if (!state.aim.active || !isTouchDevice()) return;
+        e.preventDefault(); e.stopPropagation();
+        aimDragging = true;
+        moveAimPoint(e.clientX, e.clientY);
+      }, true);
+      window.addEventListener('pointermove', e => {
+        if (!aimDragging) return;
+        e.preventDefault(); e.stopPropagation();
+        moveAimPoint(e.clientX, e.clientY);
+      }, true);
+      ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => { aimDragging = null; }, true));
+
+      const bindAimBtn = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
+      bindAimBtn('repo-aim-place-btn', commitAimPoint);
+      bindAimBtn('repo-aim-another-btn', () => {
+        rearmAtStep(Math.max((aimPlant() && aimPlant().spacing) || 12, 6));
+        renderAimReticle();
+      });
+      bindAimBtn('repo-aim-done-btn', () => { cancelAim(false); closePlantPicker(); });
+      bindAimBtn('repo-aim-start-btn', () => {
+        if (state.selectedRepoPlantId) enterAimMode(state.selectedRepoPlantId, document.body.classList.contains('plant-picker-open'));
+      });
+
+      // Show "Aim on the bed" whenever plant details are visible with a placeable selection
+      new MutationObserver(syncAimStartBtn)
+        .observe(repoPlantDetails, { attributes: true, attributeFilter: ['class'] });
+
+      // Auto-cancel aim when the picker sheet closes by any path
+      new MutationObserver(() => {
+        if (!document.body.classList.contains('plant-picker-open') && state.aim.active) cancelAim(true);
+      }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+      window.addEventListener('resize', renderAimReticle);
+      syncAimStartBtn();
       // Initial render
       restoreSavedLayout();
       renderGardenSpaceSelector();
@@ -4231,5 +4699,28 @@
       if (state.gardenAreaSqFt === null) openGardenSetup(true);
     })();
   </script>
+<script>
+/* Stale-page self-healing: if the served page changes version, force a fresh reload. */
+(function () {
+  const BUILD = 'rev-20261212b';
+  let armed = true;
+  async function checkFreshness() {
+    try {
+      const html = await fetch(location.href, { cache: 'no-store' }).then(r => r.text());
+      const m = /name="app-build" content="([^"]+)"/.exec(html);
+      if (m && m[1] !== BUILD) { armed = false; location.reload(); }
+    } catch (e) { /* offline: leave page alone */ }
+  }
+  function recover() {
+    if (!armed) return;
+    armed = false;
+    try { if (typeof showToast === 'function') showToast('Something went wrong — reloading…'); } catch (_) {}
+    setTimeout(() => location.reload(), 2500);
+  }
+  window.addEventListener('DOMContentLoaded', () => setTimeout(checkFreshness, 800));
+  window.addEventListener('error', recover);
+  window.addEventListener('unhandledrejection', recover);
+})();
+</script>
 </body>
 </html>

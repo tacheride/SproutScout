@@ -1,6 +1,6 @@
 export default function Home() {
   return (
-    <main className="seasonbed-frame">
+    <main className="sproutscout-frame">
       <iframe
         title="SproutScout Garden Planner"
         src="/garden-planner.html"
@@ -8,13 +8,13 @@ export default function Home() {
       />
       <style>{`
         html, body, #__next { height: 100%; }
-        .seasonbed-frame {
+        .sproutscout-frame {
           width: 100%;
           height: 100vh;
           overflow: hidden;
           background: #0e1310;
         }
-        .seasonbed-frame iframe {
+        .sproutscout-frame iframe {
           width: 100%;
           height: 100%;
           border: 0;

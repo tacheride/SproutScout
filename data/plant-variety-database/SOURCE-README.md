@@ -63,6 +63,7 @@ All files are UTF-8 CSV with a header row, double-quoted escaping for embedded c
 | `growing_difficulty` | string | `beginner`, `intermediate`, `advanced` |
 | `is_container_friendly` | boolean | `true` / `false` |
 | `growing_season` | string | `cool`, `warm`, `year_round` |
+| `life_cycle` | string | `annual`, `biennial`, or `perennial` — resolved life cycle. Populated for the whole catalog from season text, description wording (e.g. "a perennial"), and category (berries/shrubs/trees/houseplants/succulents → `perennial`; seasonal crops → `annual`). |
 | `sowing_method` | string | `direct_sow`, `transplant`, `both` |
 | `color`, `size`, `shape`, `flavor_profile` | string | Sensory / appearance fields where applicable |
 | `culinary_uses` | string | Free-form, semicolon-separated |
