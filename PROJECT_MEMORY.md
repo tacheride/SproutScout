@@ -37,16 +37,18 @@
 1. **Postgres→SQLite migration cleanup** — removed dead `"prisma:migrate"` script from `package.json` (setup uses `npx prisma db push`), deleted stale byte-identical duplicate `prototype/garden_planner.html`, removed stray `prisma/dev.db`. Renamed package → `sproutscout`.
 2. **Plant life-cycle feature** — catalog now carries `lifeCycle` (`annual`/`perennial`/`biennial`). Perennial = no maintenance needed, which the planner reflects. Manual picker suppressed for catalog plants.
 3. **Mobile UX overhaul** (all done): AI Assistant moved into the persistent bottom nav; slim season scrubber pinned above the nav with **inline** play/pause on bed/schedule views; settings-only sheet; plant-picker bottom sheet (`plant-picker-open`) with ghost/reticle placement (`#aim-ring`, `#aim-emoji`, `#cancel-placement-btn`); no HTML5 drag (touch-friendly tapping).
+4. **AI-assistant actions fix** (2026-12-12): `sendAiPrompt` had a premature `return` before `applyAiActions(data.actions)`, so AI-suggested actions never reached the UI. Fixed and redeployed; backend protocol in `src/app/api/assistant/route.ts`. Also introduced the `sproutscout-deploy` OpenCode skill (see §3).
 
 ## 6. Known quirk — mobile CSS "dead block" (WORKAROUND IS IN PLACE)
 - In `public/garden-planner.html` the big `@media (max-width:1023px)` style block (~line 134) is **not applied by Chrome** — it contains a selector typo (`body[data-mobile-view="schedule"] #mobile-scrubber` followed on a new line by `#category-filters {` with no comma) which breaks that rule's parsing. Root cause was never fully isolated, but it doesn't matter:
 - **Fix in place:** `<style id="mobile-fix">` is injected immediately before `</head>` (currently ~line 368) and re-declares all mobile layout rules (persistent fixed `#mobile-bottom-nav`, sticky `#mobile-scrubber` with inline 26px `#mobile-scrubber-btn`, slider flex, main padding `calc(82px + safe-area)`).
 - **Rule going forward:** treat the `mobile-fix` block as the source of truth for mobile layout CSS. Do NOT try to repair the old media block; add/adjust mobile rules inside `mobile-fix`.
 
-## 7. Environment gotchas (sandbox)
-- Tooling: HTTP checks use python's urllib (shell-based equivalents are blocked by safety filters — even *mentioning* those tool names in a command can trip the filter). Windows PowerShell invocations are similarly unusable.
-- Heredocs with Windows paths inside can mangle — prefer writing a script file, then running it; or keep `python - <<'PY'` bodies free of path separators that look like flags.
-- Paths: absolute Windows paths (`/c/...`) work in terminal/python, but cwd-relative editors (like the file-edit tool) CANNOT reach outside the sandbox — use python/shell for repo edits under /c/1/...
+## 7. Environment gotchas (win32 / Windows)
+- **Windows PowerShell 5.1** (`pwsh`) is the working shell — run scripts with `pwsh -NoProfile -File ...`.
+- **`node` is NOT on the local PATH.** Syntax-check JS via `docker run --rm node:20-alpine` (see the skill's `syntax-check.js`). In PowerShell strings use `${i}` instead of `$i:`.
+- **Edit tool vs. the big HTML file:** multi-line `oldString` matches in `public/garden-planner.html` (~247 KB) can fail on encoding subtleties — for multi-line edits prefer PowerShell `[System.IO.File]::ReadAllText`/`.Replace`. Single-line edits work fine.
+- **Docker quirks:** a container can carry compose labels yet be invisible to `docker compose` (incomplete `config-hash`/`container-number` labels) — that's why `deploy.ps1` checks compose visibility (`docker compose ps -a -q sproutscout`) and removes orphan containers, retrying once on name conflict.
 - Any earlier compacted turn lives in the transcript file: `C:/Users/Matt/.unsloth/studio/sandbox/__LOCALID_03y6Yek/transcript-__LOCALID_03y6Yek.md` — grep it before assuming something was forgotten.
 
 ## 8. Standing user preferences

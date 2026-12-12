@@ -9,6 +9,7 @@ node_modules/
 *.db-journal
 
 # session debug/probe artifacts (kept on disk, never committed)
+*.bak-*
 probe*.mjs
 inline_check*.js
 check_tmp.js
