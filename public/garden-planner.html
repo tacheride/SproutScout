@@ -369,10 +369,10 @@
   #mobile-play-btn{width:26px;height:26px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:11px;background:#10b981;color:#0a0a0a;line-height:1}
   #mobile-scrubber input[type=range]{flex:1;min-width:0;margin:0;height:24px}
   #mobile-scrubber-label,#mobile-scrubber-date{flex:none;font-size:11px}
-</style><!-- GPV=20261212b -->
+</style><!-- GPV=20261212d -->
 <script>
 (function(){
-  var MARKER="GPV=20261212b";
+  var MARKER="GPV=20261212d";
   try{
     if(sessionStorage.getItem("gp_stale_bust")){console.warn("GP: already tried cache-busted reload");return;}
     fetch(location.href,{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
@@ -425,20 +425,6 @@
 
         <div id="mobile-control-sheet" class="hidden lg:contents">
         <div id="mobile-menu-content" class="w-full flex flex-wrap items-center gap-2 lg:flex lg:w-auto lg:justify-end">
-          <div id="mobile-view-switcher" class="lg:hidden flex gap-1.5">
-            <button type="button" data-mobile-view="bed" aria-current="page" class="mobile-nav-button flex-1 flex items-center justify-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-950/80 px-2 py-1.5 text-xs font-semibold text-emerald-300 transition-colors">
-              <span aria-hidden="true">▦</span>Garden
-            </button>
-            <button type="button" data-mobile-view="plants" aria-current="false" class="mobile-nav-button flex-1 flex items-center justify-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2 py-1.5 text-xs font-semibold text-stone-400 transition-colors">
-              <span aria-hidden="true">🌿</span>Plants
-            </button>
-            <button type="button" data-mobile-view="schedule" aria-current="false" class="mobile-nav-button flex-1 flex items-center justify-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2 py-1.5 text-xs font-semibold text-stone-400 transition-colors">
-              <span aria-hidden="true">▤</span>Schedule
-            </button>
-            <button type="button" data-mobile-view="tasks" aria-current="false" class="mobile-nav-button flex-1 flex items-center justify-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2 py-1.5 text-xs font-semibold text-stone-400 transition-colors">
-              <span aria-hidden="true">✓</span>Tasks
-            </button>
-          </div>
           <label class="flex items-center gap-1.5 text-xs font-medium text-stone-300 bg-stone-800/90 border border-stone-700 px-2.5 py-1.5 rounded-lg">
             <span>Space:</span>
             <select id="garden-space-select" class="max-w-40 bg-transparent font-semibold text-stone-100 focus:outline-none cursor-pointer" aria-label="Select garden space"></select>
@@ -821,8 +807,8 @@
 
   <!-- Simulated AI Garden Assistant Drawer -->
   <div id="ai-drawer-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40 hidden"></div>
-  <aside id="ai-drawer" class="fixed inset-y-0 right-0 w-full sm:w-[400px] bg-[#141b17] border-l border-stone-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
-    <div class="px-4 py-3 border-b border-stone-800 flex items-center justify-between gap-2">
+  <aside id="ai-drawer" class="fixed inset-y-0 right-0 w-full sm:w-[400px] bg-[#141b17] border-l border-stone-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col overflow-hidden">
+    <div class="px-4 py-3 border-b border-stone-800 flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-2">
         <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-sm">&#10024;</span>
         <div>
@@ -834,19 +820,19 @@
     </div>
 
     <!-- Quick Prompt Chips -->
-    <div class="px-3.5 py-2.5 border-b border-stone-800/80 flex flex-wrap gap-1.5 bg-[#101612]">
+    <div class="px-3.5 py-2.5 border-b border-stone-800/80 flex flex-wrap gap-1.5 bg-[#101612] shrink-0">
       <button type="button" data-ai-prompt="Suggest fall succession crops for open space" class="ai-chip text-[11px] font-medium px-2.5 py-1 rounded-full bg-stone-800 hover:bg-stone-700 text-emerald-300 border border-stone-700">Fall succession ideas</button>
       <button type="button" data-ai-prompt="Check my current bed for spacing and companion conflicts" class="ai-chip text-[11px] font-medium px-2.5 py-1 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700">Check conflicts</button>
       <button type="button" data-ai-prompt="Recommend companion plants near my tomatoes" class="ai-chip text-[11px] font-medium px-2.5 py-1 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700">Tomato companions</button>
     </div>
 
     <!-- Messages -->
-    <div id="ai-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+    <div id="ai-messages" class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 text-xs">
       <!-- Populated by JS -->
     </div>
 
     <!-- Input Bar -->
-    <form id="ai-form" class="p-3 border-t border-stone-800 bg-[#101612] flex items-center gap-2">
+    <form id="ai-form" class="p-3 border-t border-stone-800 bg-[#101612] flex items-center gap-2 shrink-0">
       <input id="ai-input" type="text" placeholder="Ask about spacing, companions, or succession..." class="flex-1 text-xs px-3 py-2 rounded-xl bg-[#171f1a] text-stone-100 placeholder-stone-500 border border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-bold shrink-0">Send</button>
     </form>
@@ -1577,7 +1563,6 @@
       const mobileMenuLabel = document.getElementById('mobile-menu-label');
       const mobileControlSheet = document.getElementById('mobile-control-sheet');
       const mobileControlBackdrop = document.getElementById('mobile-control-backdrop');
-      const mobileNavButtons = document.querySelectorAll('.mobile-nav-button');
       const seasonControls = document.getElementById('season-controls');
       const playSeasonBtn = document.getElementById('play-season-btn');
       const playIcon = document.getElementById('play-icon');
@@ -3664,16 +3649,6 @@
         }
         document.body.dataset.mobileView = view;
         renderInspector();
-        mobileNavButtons.forEach(button => {
-          const active = button.dataset.mobileView === view;
-          button.setAttribute('aria-current', active ? 'page' : 'false');
-          button.classList.toggle('text-emerald-300', active);
-          button.classList.toggle('text-stone-400', !active);
-          button.classList.toggle('bg-emerald-950/80', active);
-          button.classList.toggle('border-emerald-500/50', active);
-          button.classList.toggle('bg-stone-800', !active);
-          button.classList.toggle('border-stone-700', !active);
-        });
         if (view === 'bed') {
           setActiveView('canvas');
           renderBed();
@@ -3809,14 +3784,6 @@
       mobileScheduleButtons.forEach(button => {
         button.addEventListener('click', () => setMobileScheduleView(button.dataset.mobileScheduleView));
       });
-      mobileNavButtons.forEach(button => {
-        button.addEventListener('click', () => {
-          if (mobileMenuToggle.getAttribute('aria-expanded') === 'true') mobileMenuToggle.click();
-          if (button.dataset.mobileView === 'bed') setGardenViewMode('full');
-          setMobileView(button.dataset.mobileView);
-        });
-      });
-
       // --- Auto-hide sticky top bar when scrolling down (mobile) ---
       const topBarEl = document.getElementById('top-bar');
       const mobileScrollState = new Map();
