@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-build" content="rev-20261213d">
+  <meta name="app-build" content="rev-20261213e">
   <title>SproutScout — Garden Planner</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -3255,7 +3255,8 @@
         const repoPlant = !pl && state.selectedRepoPlantId ? getPlant(state.selectedRepoPlantId) : null;
         const showRepoDetails = Boolean(repoPlant &&
           (document.body.dataset.mobileView === 'plants' ||
-            (state.plantPickerOpen && document.body.dataset.mobileView === 'bed')));
+            (document.body.dataset.mobileView === 'bed' &&
+              (state.plantPickerOpen || state.selectedRepoPlantId))));
         const inspSheetModeNow = isInspSheetMode() && Boolean(pl || showRepoDetails);
         document.body.classList.toggle('insp-sheet-mode', inspSheetModeNow);
         const handleElNow = document.getElementById('inspector-handle');
@@ -4679,7 +4680,7 @@
 <script>
 /* Stale-page self-healing: if the served page changes version, force a fresh reload. */
 (function () {
-  const BUILD = 'rev-20261213d';
+  const BUILD = 'rev-20261213e';
   let armed = true;
   async function checkFreshness() {
     try {
