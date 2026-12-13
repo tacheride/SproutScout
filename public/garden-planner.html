@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-build" content="rev-20261212d">
+  <meta name="app-build" content="rev-20261212e">
   <title>SproutScout — Garden Planner</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -89,7 +89,6 @@
       main { transition: margin-top .28s cubic-bezier(.4, 0, .2, 1); }
       body.mobile-topbar-collapsed #top-bar { transform: translateY(-105%); }
       body.mobile-topbar-collapsed main { margin-top: calc(-1 * var(--topbar-h, 96px)); }
-    }
       body.mobile-controls-open {
         overflow: hidden;
       }
@@ -369,10 +368,10 @@
   #mobile-play-btn{width:26px;height:26px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:11px;background:#10b981;color:#0a0a0a;line-height:1}
   #mobile-scrubber input[type=range]{flex:1;min-width:0;margin:0;height:24px}
   #mobile-scrubber-label,#mobile-scrubber-date{flex:none;font-size:11px}
-</style><!-- GPV=20261212d -->
+</style><!-- GPV=20261212e -->
 <script>
 (function(){
-  var MARKER="GPV=20261212d";
+  var MARKER="GPV=20261212e";
   try{
     if(sessionStorage.getItem("gp_stale_bust")){console.warn("GP: already tried cache-busted reload");return;}
     fetch(location.href,{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
@@ -4637,7 +4636,7 @@
 <script>
 /* Stale-page self-healing: if the served page changes version, force a fresh reload. */
 (function () {
-  const BUILD = 'rev-20261212d';
+  const BUILD = 'rev-20261212e';
   let armed = true;
   async function checkFreshness() {
     try {
