@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-build" content="rev-20261213a">
+  <meta name="app-build" content="rev-20261213c">
   <title>SproutScout — Garden Planner</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -838,7 +838,7 @@
   </aside>
 
   <style id="insp-sheet-style">
-    body.insp-sheet-mode #inspector-panel{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:env(safe-area-inset-bottom)!important;z-index:65!important;margin:0!important;border-radius:18px 18px 12px 12px!important;background:#171f1a!important;box-shadow:0 -10px 34px rgba(0,0,0,.55);max-height:min(60dvh,540px);overflow-y:auto;transition:transform .28s ease;padding:6px 12px 24px}
+    body.insp-sheet-mode #inspector-panel{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:env(safe-area-inset-bottom)!important;z-index:65!important;margin:0!important;border-radius:18px 18px 12px 12px!important;background:#171f1a!important;box-shadow:0 -10px 34px rgba(0,0,0,.55);max-height:min(60dvh,540px)!important;overflow-y:auto!important;transition:transform .28s ease;padding:6px 12px 24px}
     body[data-insp-snap="peek"] #inspector-panel{max-height:min(34dvh,300px)!important}
     body[data-insp-snap="closed"] #inspector-panel{transform:translateY(calc(100% + 28px))!important}
     body.insp-sheet-mode #inspector-handle{display:flex;margin-top:-6px;cursor:grab}
@@ -2574,7 +2574,7 @@
             }
             if (state.selectedRepoPlantId) {
               state.selectedPlacementId = null;
-              state.inspSnap = 'half';
+              setInspSnap('half');
             }
             renderPlantRepo();
             renderInspector();
@@ -3044,7 +3044,7 @@
             const pt = clientToSvg(e.clientX, e.clientY);
             state.dragOffset = { x: pl.x - pt.x, y: pl.y - pt.y };
             bedSvg.setPointerCapture(e.pointerId);
-            state.inspSnap = 'half';
+            setInspSnap('half');
             renderInspector();
             renderBed();
           });
@@ -4636,7 +4636,7 @@
 <script>
 /* Stale-page self-healing: if the served page changes version, force a fresh reload. */
 (function () {
-  const BUILD = 'rev-20261213a';
+  const BUILD = 'rev-20261213c';
   let armed = true;
   async function checkFreshness() {
     try {
