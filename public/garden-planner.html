@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-build" content="rev-20261213c">
+  <meta name="app-build" content="rev-20261213d">
   <title>SproutScout — Garden Planner</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -649,6 +649,23 @@
               <span id="full-garden-space-count" class="text-[11px] text-stone-400"></span>
             </div>
             <div id="full-garden-space-list" class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-live="polite"></div>
+            <div id="repo-main-panel" class="mt-2.5 border-t border-stone-800 pt-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h4 id="repo-main-title" class="text-xs font-semibold text-stone-200">Plant repository</h4>
+                <span id="repo-main-count" class="text-[11px] text-stone-400">Loading plant catalog…</span>
+              </div>
+              <p id="repo-main-area-context" class="mt-1.5 rounded-lg border border-stone-800 bg-[#0e1310] px-2.5 py-1.5 text-[10px] text-stone-400">Loading your garden area…</p>
+              <input id="repo-main-search" type="search" placeholder="Search crops (e.g. Tomato, Basil)..." class="mt-1.5 w-full text-xs px-3 py-2 rounded-lg bg-[#0e1310] text-stone-100 placeholder-stone-500 border border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <div id="repo-main-cats" class="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Plant category filters">
+                <button type="button" data-cat="all" class="cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500 text-stone-950">All</button>
+                <button type="button" data-cat="warm" class="cat-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-800 text-stone-300 hover:bg-stone-700">Warm</button>
+                <button type="button" data-cat="cool" class="cat-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-800 text-stone-300 hover:bg-stone-700">Cool</button>
+                <button type="button" data-cat="herb" class="cat-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-800 text-stone-300 hover:bg-stone-700">Herbs</button>
+                <button type="button" data-cat="flower" class="cat-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-800 text-stone-300 hover:bg-stone-700">Flowers</button>
+                <button type="button" data-cat="perennial" class="cat-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-800 text-stone-300 hover:bg-stone-700">Perennials</button>
+              </div>
+              <div id="repo-main-list" class="mt-2 space-y-1.5" aria-live="polite"></div>
+            </div>
           </section>
 
           <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
@@ -1604,6 +1621,11 @@
       const fullGardenSpacesPanel = document.getElementById('full-garden-spaces-panel');
       const fullGardenSpaceCount = document.getElementById('full-garden-space-count');
       const fullGardenSpaceList = document.getElementById('full-garden-space-list');
+      const repoMainSearch = document.getElementById('repo-main-search');
+      const repoMainCats = document.getElementById('repo-main-cats');
+      const repoMainList = document.getElementById('repo-main-list');
+      const repoMainCount = document.getElementById('repo-main-count');
+      const repoMainAreaContext = document.getElementById('repo-main-area-context');
       const bedMoveControls = document.getElementById('bed-move-controls');
       const inspectorPanel = document.getElementById('inspector-panel');
       const inspectorTitle = document.getElementById('inspector-title');
@@ -2262,6 +2284,7 @@
           state.catalogTotal = payload.pagination.total;
           state.catalogError = false;
           plantCountEl.textContent = `${state.catalogTotal.toLocaleString()} varieties`;
+          repoMainCount.textContent = plantCountEl.textContent;
           renderPlantRepo();
           renderInspector();
           renderBed();
@@ -2474,6 +2497,7 @@
           ? `USDA Zone ${state.catalogHardinessZone} · local planting guidance`
           : 'USDA hardiness zone not available';
         plantAreaContext.textContent = `${area} · ${zone}`;
+        repoMainAreaContext.textContent = `${area} · ${zone}`;
       }
 
       // --- Render Plant Repository ---
@@ -2503,21 +2527,16 @@
         });
 
         const errorNotice = state.catalogError
-          ? '<div class="text-xs text-rose-300 text-center py-3">Could not load the catalog. Showing available crops. <button id="catalog-retry" type="button" class="text-emerald-300 underline">Retry</button></div>'
+          ? '<div class="text-xs text-rose-300 text-center py-3">Could not load the catalog. Showing available crops. <button type="button" class="catalog-retry-btn text-emerald-300 underline">Retry</button></div>'
           : '';
+        let listHtml;
         if (filtered.length === 0 && state.catalogLoading) {
-          plantListEl.innerHTML = `${errorNotice}<div class="text-xs text-stone-400 text-center py-6">Loading varieties…</div>`;
-          document.getElementById('catalog-retry')?.addEventListener('click', () => loadPlantCatalog(true));
-          return;
-        }
-        if (filtered.length === 0) {
-          plantListEl.innerHTML = `${errorNotice}<div class="text-xs text-stone-400 text-center py-6">No matching crops found.</div>`;
-          document.getElementById('catalog-retry')?.addEventListener('click', () => loadPlantCatalog(true));
-          return;
-        }
-
-        const canLoadMore = state.catalogPage < state.catalogPages;
-        plantListEl.innerHTML = errorNotice + filtered.map(p => {
+          listHtml = `${errorNotice}<div class="text-xs text-stone-400 text-center py-6">Loading varieties…</div>`;
+        } else if (filtered.length === 0) {
+          listHtml = `${errorNotice}<div class="text-xs text-stone-400 text-center py-6">No matching crops found.</div>`;
+        } else {
+          const canLoadMore = state.catalogPage < state.catalogPages;
+          listHtml = errorNotice + filtered.map(p => {
           const isSelected = state.selectedRepoPlantId === p.id;
           const canPlace = canPlacePlant(p, getSelectedRepoLifeCycle(p));
           const lifeCycleLabel = getLifeCycleLabel(getSelectedRepoLifeCycle(p) || p.lifeCycle);
@@ -2547,12 +2566,22 @@
             </div>
           `;
         }).join('') + (canLoadMore
-          ? `<button id="load-more-plants" type="button" class="w-full py-2 text-xs text-emerald-300 hover:text-emerald-200" ${state.catalogLoading ? 'disabled' : ''}>${state.catalogLoading ? 'Loading…' : `Load more (${Math.min(state.catalogPage * 100, state.catalogTotal)} of ${state.catalogTotal})`}</button>`
+          ? `<button type="button" class="load-more-btn w-full py-2 text-xs text-emerald-300 hover:text-emerald-200" ${state.catalogLoading ? 'disabled' : ''}>${state.catalogLoading ? 'Loading…' : `Load more (${Math.min(state.catalogPage * 100, state.catalogTotal)} of ${state.catalogTotal})`}</button>`
           : '');
-        document.getElementById('catalog-retry')?.addEventListener('click', () => loadPlantCatalog(true));
+        plantListEl.innerHTML = listHtml;
+        repoMainList.innerHTML = listHtml;
 
-        // Attach drag & click handlers
-        plantListEl.querySelectorAll('.plant-card').forEach(card => {
+        // Attach drag & click handlers to both repository containers
+        bindRepoCardHandlers(plantListEl);
+        bindRepoCardHandlers(repoMainList);
+        }
+      }
+
+      function bindRepoCardHandlers(container) {
+        const retryBtn = container.querySelector('.catalog-retry-btn');
+        if (retryBtn) retryBtn.addEventListener('click', () => loadPlantCatalog(true));
+
+        container.querySelectorAll('.plant-card').forEach(card => {
           const pid = card.getAttribute('data-plant-id');
           const plant = getPlant(pid);
           card.addEventListener('dragstart', e => {
@@ -2589,7 +2618,7 @@
             selectPlant();
           });
         });
-        const loadMore = document.getElementById('load-more-plants');
+        const loadMore = container.querySelector('.load-more-btn');
         if (loadMore) loadMore.addEventListener('click', () => loadPlantCatalog(false));
       }
 
@@ -4009,6 +4038,12 @@
         state.catalogTimer = setTimeout(() => loadPlantCatalog(true), 250);
       });
 
+      repoMainSearch.addEventListener('input', () => {
+        state.searchQuery = repoMainSearch.value;
+        clearTimeout(state.catalogTimer);
+        state.catalogTimer = setTimeout(() => loadPlantCatalog(true), 250);
+      });
+
       cancelPlacementBtn.addEventListener('click', () => {
         state.selectedRepoPlantId = null;
         renderPlantRepo();
@@ -4016,18 +4051,26 @@
         showToast('Crop selection cancelled.');
       });
 
-      categoryFilters.querySelectorAll('.cat-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          clearTimeout(state.catalogTimer);
-          state.categoryFilter = btn.getAttribute('data-cat');
-          categoryFilters.querySelectorAll('.cat-btn').forEach(b => {
-            const active = b === btn;
+      function setCategoryFilter(cat) {
+        clearTimeout(state.catalogTimer);
+        state.categoryFilter = cat;
+        [categoryFilters, repoMainCats].forEach(group => {
+          group.querySelectorAll('.cat-btn').forEach(b => {
+            const active = b.getAttribute('data-cat') === cat;
             b.className = active
               ? 'cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500 text-stone-950'
               : 'cat-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-800 text-stone-300 hover:bg-stone-700';
           });
-          loadPlantCatalog(true);
         });
+        loadPlantCatalog(true);
+      }
+
+      categoryFilters.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCategoryFilter(btn.getAttribute('data-cat')));
+      });
+
+      repoMainCats.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCategoryFilter(btn.getAttribute('data-cat')));
       });
 
       inspStartDate.addEventListener('change', () => {
@@ -4623,7 +4666,7 @@
       renderAiMessages();
 
       // ---- Touch detection (plant cards are drag-and-drop only on desktop) ----
-      function isTouchDevice() { return window.matchMedia('(pointer: coarse').matches || navigator.maxTouchPoints > 0; }
+      function isTouchDevice() { return window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; }
       // Initial render
       restoreSavedLayout();
       renderGardenSpaceSelector();
@@ -4636,7 +4679,7 @@
 <script>
 /* Stale-page self-healing: if the served page changes version, force a fresh reload. */
 (function () {
-  const BUILD = 'rev-20261213c';
+  const BUILD = 'rev-20261213d';
   let armed = true;
   async function checkFreshness() {
     try {
